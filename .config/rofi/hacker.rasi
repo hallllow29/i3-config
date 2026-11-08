@@ -1,0 +1,69 @@
+* {
+    bg:      #0b0f0de6;
+    fg:      #b9c9be;
+    dim:     #5a6e62;
+    dark:    #1f2a24;
+    accent:  #3fdc7a;
+    alert:   #e5534b;
+
+    background-color: transparent;
+    text-color: @fg;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    width: 640px;
+    location: center;
+    background-color: @bg;
+    border: 2px;
+    border-color: @accent;
+}
+
+mainbox {
+    padding: 14px;
+    spacing: 10px;
+    children: [ "inputbar", "listview", "footer" ];
+}
+
+inputbar {
+    padding: 8px;
+    spacing: 8px;
+    border: 0 0 1px 0;
+    border-color: @dark;
+    children: [ "textbox-sep", "entry" ];
+}
+
+textbox-sep { expand: false; str: "root@parrot:~#"; text-color: @accent; }
+entry {
+    placeholder: "_";
+    placeholder-color: @dim;
+    cursor: text;
+}
+
+listview {
+    lines: 10;
+    columns: 1;
+    fixed-height: true;
+    scrollbar: false;
+    spacing: 2px;
+}
+
+element { padding: 5px 8px; }
+element normal.normal, element alternate.normal { text-color: @dim; }
+element normal.urgent, element alternate.urgent { text-color: @alert; }
+element normal.active, element alternate.active { text-color: @fg; }
+element selected.normal { background-color: @accent; text-color: #0b0f0d; }
+element selected.urgent { background-color: @alert;  text-color: #0b0f0d; }
+element selected.active { background-color: @accent; text-color: #0b0f0d; }
+element-text { text-color: inherit; highlight: bold #e6f2ea; }
+
+footer { expand: false; children: [ "hint" ]; }
+hint {
+    content: "enter · exec    esc · abort";
+    text-color: @dark;
+}
+
+error-message { padding: 10px; border: 2px; border-color: @alert; background-color: @bg; }
+textbox { text-color: @fg; }

@@ -1,0 +1,15 @@
+configuration {
+  modi: "drun,run,window,ssh";
+  show-icons: true;
+  icon-theme: "Papirus-Dark";
+  terminal: "kitty";
+  font: "JetBrainsMono Nerd Font 11";
+  drun-display-format: "{name}";
+  display-drun: "apps >";
+  display-run: "run >";
+  display-window: "win >";
+  display-ssh: "ssh >";
+  disable-history: false;
+  matching: "fuzzy";
+}
+@theme "~/.config/rofi/tokyonight.rasi"

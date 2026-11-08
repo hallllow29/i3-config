@@ -1,0 +1,42 @@
+* {
+  bg:      #16161ef2;
+  bg-alt:  #24283b;
+  fg:      #c0caf5;
+  blue:    #9ece6a;
+  purple:  #bb9af7;
+  muted:   #565f89;
+  dark:    #16161e;
+  background-color: transparent;
+  text-color: @fg;
+  margin: 0; padding: 0; spacing: 0;
+}
+window {
+  location: center;
+  width: 640px;
+  background-color: @bg;
+  border: 2px;
+  border-color: @blue;
+  border-radius: 12px;
+}
+mainbox { padding: 14px; spacing: 10px; children: [ inputbar, message, listview, mode-switcher ]; }
+inputbar {
+  background-color: @bg-alt;
+  border-radius: 8px;
+  padding: 10px 12px;
+  spacing: 10px;
+  children: [ prompt, entry ];
+}
+prompt { text-color: @blue; }
+entry  { placeholder: "search..."; placeholder-color: @muted; cursor: text; }
+message { background-color: @bg-alt; border-radius: 8px; padding: 8px; }
+listview { lines: 8; columns: 1; fixed-height: false; scrollbar: false; spacing: 4px; }
+element { padding: 8px 12px; border-radius: 8px; spacing: 10px; }
+element normal.normal, element alternate.normal { background-color: transparent; text-color: @fg; }
+element normal.active,  element alternate.active { text-color: @purple; }
+element normal.urgent,  element alternate.urgent { text-color: #f7768e; }
+element selected.normal, element selected.active, element selected.urgent { background-color: @blue; text-color: @dark; }
+element-icon { size: 22px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; text-color: inherit; }
+mode-switcher { spacing: 8px; }
+button { padding: 6px; border-radius: 8px; background-color: @bg-alt; text-color: @muted; }
+button selected { background-color: @purple; text-color: @dark; }

@@ -1,0 +1,169 @@
+# ============================================================
+#  i3 — Tokyo Night / Parrot Security / HTB
+#  Recarregar: Super+Shift+r
+# ============================================================
+set $mod Mod4
+font pango:JetBrainsMono Nerd Font 10
+floating_modifier $mod
+tiling_drag modifier titlebar
+
+# --- Tokyo Night ---
+set $bg      #1a1b26
+set $bgalt   #24283b
+set $fg      #c0caf5
+set $blue    #7aa2f7
+set $purple  #bb9af7
+set $green   #9ece6a
+set $yellow  #e0af68
+set $red     #f7768e
+set $cyan    #7dcfff
+set $muted   #565f89
+set $dark    #16161e
+
+# class                 border  bg      text    indicator child_border
+client.focused          $blue   $blue   $dark   $cyan     $blue
+client.focused_inactive $bgalt  $bgalt  $fg     $bgalt    $bgalt
+client.unfocused        $bg     $bg     $muted  $bg       $bg
+client.urgent           $red    $red    $dark   $red      $red
+client.placeholder      $bg     $bg     $fg     $bg       $bg
+client.background       $bg
+
+# --- Gaps e bordas ---
+default_border pixel 3
+default_floating_border pixel 3
+gaps inner 8
+gaps outer 4
+smart_gaps on
+# smart_borders on   (desligado: borda de foco sempre visível)
+hide_edge_borders none
+
+# --- Autostart ---
+exec --no-startup-id setxkbmap -layout us -variant altgr-intl
+exec_always --no-startup-id ~/.config/i3/scripts/monitors.sh
+exec_always --no-startup-id ~/.config/polybar/launch.sh
+exec_always --no-startup-id sh -c "pkill -x picom; sleep 0.3; picom --config ~/.config/picom/picom.conf -b"
+exec_always --no-startup-id feh --bg-fill ~/.config/i3/wallpaper.png
+exec --no-startup-id nm-applet
+exec --no-startup-id dunst
+exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -n -c 1a1b26
+
+# --- Média / brilho / screenshots ---
+bindsym XF86AudioRaiseVolume  exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym XF86AudioLowerVolume  exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym XF86AudioMute         exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioMicMute      exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle
+bindsym XF86MonBrightnessUp   exec --no-startup-id brightnessctl set +10%
+bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 10%-
+bindsym Print                 exec --no-startup-id flameshot gui
+bindsym $mod+Print            exec --no-startup-id flameshot full -p ~/Pictures
+
+# --- Lançadores ---
+bindsym $mod+Return  exec --no-startup-id kitty
+bindsym $mod+Shift+q kill
+bindsym $mod+d       exec --no-startup-id rofi -show drun
+bindsym $mod+Tab     exec --no-startup-id rofi -show window
+bindsym $mod+Shift+d exec --no-startup-id rofi -show run
+bindsym $mod+Ctrl+s  exec --no-startup-id rofi -show ssh
+bindsym $mod+Shift+s exec --no-startup-id flameshot gui
+bindsym $mod+l exec --no-startup-id ~/.config/rofi/powermenu.sh
+bindsym $mod+Shift+x exec --no-startup-id i3lock -c 1a1b26
+bindsym $mod+n exec --no-startup-id caja --no-desktop ~
+
+# --- Foco (vim j k l ; + setas) ---
+bindsym $mod+j focus left
+bindsym $mod+k focus down
+bindsym $mod+semicolon focus right
+bindsym $mod+Left  focus left
+bindsym $mod+Down  focus down
+bindsym $mod+Up    focus up
+bindsym $mod+Right focus right
+
+# --- Mover janelas ---
+bindsym $mod+Shift+j move left
+bindsym $mod+Shift+k move down
+bindsym $mod+Shift+l move up
+bindsym $mod+Shift+semicolon move right
+bindsym $mod+Shift+Left  move left
+bindsym $mod+Shift+Down  move down
+bindsym $mod+Shift+Up    move up
+bindsym $mod+Shift+Right move right
+
+# --- Monitores ---
+# Super+o: saltar para o outro monitor | Super+Shift+o: mandar a janela (e ir com ela)
+# Super+Ctrl+Shift+o: mandar o workspace inteiro para o outro monitor
+bindsym $mod+o               focus output right
+bindsym $mod+Shift+o         move container to output right; focus output right
+bindsym $mod+Ctrl+Shift+o    move workspace to output right
+
+# --- Layout ---
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+f fullscreen toggle
+bindsym $mod+m exec --no-startup-id ~/.config/i3/scripts/maximize.sh
+bindsym $mod+e layout toggle split
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+space focus mode_toggle
+bindsym $mod+a focus parent
+bindsym $mod+minus scratchpad show
+bindsym $mod+Shift+minus move scratchpad
+
+# --- Workspaces ---
+set $ws1  "1:"
+set $ws2  "2:󰈹"
+set $ws3  "3:󰒃"
+set $ws4  "4:󰛳"
+set $ws5  "5:"
+set $ws6  "6:"
+set $ws7  "7:󰍹"
+set $ws8  "8:"
+set $ws9  "9:󰝚"
+set $ws10 "10:󰒓"
+
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+
+# --- Assigns (pentest) ---
+assign [class="(?i)firefox"]   $ws2
+assign [class="(?i)burp"]      $ws3
+assign [class="(?i)wireshark"] $ws4
+for_window [class="(?i)pavucontrol|(?i)nm-connection-editor|(?i)flameshot"] floating enable
+for_window [window_role="pop-up|dialog|task_dialog"] floating enable
+
+# --- Sessão ---
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r restart
+
+# --- Resize ---
+mode "resize" {
+    bindsym j resize shrink width 10 px or 10 ppt
+    bindsym k resize grow height 10 px or 10 ppt
+    bindsym l resize shrink height 10 px or 10 ppt
+    bindsym semicolon resize grow width 10 px or 10 ppt
+    bindsym Left  resize shrink width 10 px or 10 ppt
+    bindsym Down  resize grow height 10 px or 10 ppt
+    bindsym Up    resize shrink height 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym $mod+r mode "default"
+}
+bindsym $mod+r mode "resize"
