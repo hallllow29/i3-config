@@ -7,30 +7,27 @@ font pango:JetBrainsMono Nerd Font 10
 floating_modifier $mod
 tiling_drag modifier titlebar
 
-# --- Tokyo Night ---
-set $bg      #1a1b26
-set $bgalt   #24283b
-set $fg      #c0caf5
-set $blue    #7aa2f7
-set $purple  #bb9af7
-set $green   #9ece6a
-set $yellow  #e0af68
-set $red     #f7768e
-set $cyan    #7dcfff
-set $muted   #565f89
-set $dark    #16161e
+# --- colours (same palette as polybar / kitty) ---
+set $bg      #0b0e13
+set $bgalt   #151a21
+set $fg      #c5ccd6
+set $accent  #e0823d
+set $blue    #8aa4c8
+set $red     #d0605e
+set $muted   #5b6573
+set $faint   #2a313b
 
-# class                 border  bg      text    indicator child_border
-client.focused          $blue   $blue   $dark   $cyan     $blue
-client.focused_inactive $bgalt  $bgalt  $fg     $bgalt    $bgalt
-client.unfocused        $bg     $bg     $muted  $bg       $bg
-client.urgent           $red    $red    $dark   $red      $red
-client.placeholder      $bg     $bg     $fg     $bg       $bg
+# class                 border   bg       text    indicator child_border
+client.focused          $accent  $accent  $bg     $blue     $accent
+client.focused_inactive $faint   $bgalt   $fg     $faint    $faint
+client.unfocused        $faint   $bg      $muted  $faint    $faint
+client.urgent           $red     $red     $bg     $red      $red
+client.placeholder      $bg      $bg      $fg     $bg       $bg
 client.background       $bg
 
 # --- Gaps e bordas ---
-default_border pixel 3
-default_floating_border pixel 3
+default_border pixel 2
+default_floating_border pixel 2
 gaps inner 8
 gaps outer 4
 smart_gaps on
@@ -45,7 +42,7 @@ exec_always --no-startup-id sh -c "pkill -x picom; sleep 0.3; picom --config ~/.
 exec_always --no-startup-id feh --bg-fill ~/.config/i3/wallpaper.png
 exec --no-startup-id nm-applet
 exec --no-startup-id dunst
-exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -n -c 1a1b26
+exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -n -c 0b0e13
 
 # --- Média / brilho / screenshots ---
 bindsym XF86AudioRaiseVolume  exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
@@ -66,7 +63,7 @@ bindsym $mod+Shift+d exec --no-startup-id rofi -show run
 bindsym $mod+Ctrl+s  exec --no-startup-id rofi -show ssh
 bindsym $mod+Shift+s exec --no-startup-id flameshot gui
 bindsym $mod+l exec --no-startup-id ~/.config/rofi/powermenu.sh
-bindsym $mod+Shift+x exec --no-startup-id i3lock -c 1a1b26
+bindsym $mod+Shift+x exec --no-startup-id i3lock -c 0b0e13
 bindsym $mod+n exec --no-startup-id caja --no-desktop ~
 
 # --- Pentest ---

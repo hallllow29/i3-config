@@ -3,5 +3,7 @@ i3 polybar picom rofi dunst kitty feh i3lock xss-lock
 network-manager-gnome brightnessctl flameshot caja pavucontrol
 pulseaudio-utils playerctl papirus-icon-theme fonts-font-awesome
 x11-xkb-utils x11-xserver-utils xclip libnotify-bin
+# terminal
+kitty tmux eza bat fzf
 # installer needs
 curl jq unzip git imagemagick python3
