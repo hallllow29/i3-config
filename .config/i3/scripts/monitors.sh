@@ -2,9 +2,14 @@
 # HDMI-2 à esquerda | HDMI-1 à direita, principal — sempre na taxa máxima disponível.
 # Também usado pelo LightDM (display-setup-script) para o greeter já arrancar a max Hz.
 
-LEFT=HDMI-2
-RIGHT=HDMI-1
-MODE=1920x1080
+[ -f ~/.config/dotfiles/local.env ] && . ~/.config/dotfiles/local.env
+LEFT=${MONITOR_LEFT:-HDMI-2}
+RIGHT=${MONITOR_RIGHT:-HDMI-1}
+MODE=${MONITOR_MODE:-1920x1080}
+
+# only for the dual-monitor setup: do nothing if both outputs aren't connected
+connected=$(xrandr --query | awk '$2 == "connected" {print $1}')
+grep -qx "$LEFT" <<<"$connected" && grep -qx "$RIGHT" <<<"$connected" || exit 0
 
 # maior refresh rate disponível para $MODE num output
 max_rate() {

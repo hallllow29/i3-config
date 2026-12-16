@@ -1,0 +1,67 @@
+# Boot splash: full-screen wallpaper + thin progress bar + password prompt
+Window.SetBackgroundTopColor(0.10, 0.11, 0.15);
+Window.SetBackgroundBottomColor(0.10, 0.11, 0.15);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# wallpaper, scaled to cover the screen
+bg = Image("background.png");
+scale = Math.Max(sw / bg.GetWidth(), sh / bg.GetHeight());
+bg_scaled = bg.Scale(bg.GetWidth() * scale, bg.GetHeight() * scale);
+bg_sprite = Sprite(bg_scaled);
+bg_sprite.SetX((sw - bg_scaled.GetWidth()) / 2);
+bg_sprite.SetY((sh - bg_scaled.GetHeight()) / 2);
+bg_sprite.SetZ(-100);
+
+# progress bar
+bar_w = Math.Int(sw * 0.22);
+bar_h = 4;
+bar_x = Math.Int((sw - bar_w) / 2);
+bar_y = Math.Int(sh * 0.90);
+track = Sprite(Image("track.png").Scale(bar_w, bar_h));
+track.SetX(bar_x); track.SetY(bar_y); track.SetZ(10);
+fill_src = Image("fill.png");
+fill = Sprite();
+fill.SetX(bar_x); fill.SetY(bar_y); fill.SetZ(11);
+
+fun progress_cb(duration, progress) {
+    w = Math.Int(bar_w * progress);
+    if (w < 1) w = 1;
+    fill.SetImage(fill_src.Scale(w, bar_h));
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+# password prompt (encrypted disks)
+prompt = Sprite();
+prompt.SetZ(20);
+fun display_password_cb(prompt_text, bullet_count) {
+    s = prompt_text + "  ";
+    for (i = 0; i < bullet_count; i++) s += "*";
+    img = Image.Text(s, 0.75, 0.79, 0.96);
+    prompt.SetImage(img);
+    prompt.SetX(Math.Int(sw / 2 - img.GetWidth() / 2));
+    prompt.SetY(bar_y - 40);
+    prompt.SetOpacity(1);
+}
+fun display_normal_cb() {
+    prompt.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+Plymouth.SetDisplayNormalFunction(display_normal_cb);
+
+# messages (fsck etc.)
+msg = Sprite();
+msg.SetZ(20);
+fun message_cb(text) {
+    img = Image.Text(text, 0.75, 0.79, 0.96);
+    msg.SetImage(img);
+    msg.SetX(Math.Int(sw / 2 - img.GetWidth() / 2));
+    msg.SetY(bar_y + 20);
+}
+Plymouth.SetMessageFunction(message_cb);
+
+fun quit_cb() {
+    fill.SetImage(fill_src.Scale(bar_w, bar_h));
+}
+Plymouth.SetQuitFunction(quit_cb);

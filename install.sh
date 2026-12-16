@@ -1,10 +1,346 @@
 #!/usr/bin/env bash
-# Instala os dotfiles do i3 (faz backup das configs existentes primeiro)
-set -e
-cd "$(dirname "$0")"
-TS=$(date +%Y%m%d-%H%M%S)
-for d in i3 i3status polybar picom rofi dunst kitty; do
-  [ -e ~/.config/$d ] && mv ~/.config/$d ~/.config/$d.bak.$TS && echo "backup: ~/.config/$d.bak.$TS"
-  cp -a .config/$d ~/.config/
+# i3 Tokyo Night dotfiles + pentest setup for Debian-based distros (Parrot, Kali, Debian).
+#
+#   ./install.sh                     run every step
+#   ./install.sh dotfiles fonts      run only some steps
+#   ./install.sh --help              list the steps
+#
+# Settings: dotfiles.conf (or env vars, e.g. KB_LAYOUT=us ./install.sh).
+# Safe to run again: existing configs are backed up, finished steps are skipped.
+set -euo pipefail
+REPO=$(cd "$(dirname "$0")" && pwd)
+cd "$REPO"
+# shellcheck source=dotfiles.conf
+. ./dotfiles.conf
+
+ALL_STEPS="packages fonts dotfiles pentest tools obsidian login boot"
+ROOT_STEPS=" packages pentest obsidian login boot "
+
+c_b=$'\e[1;34m' c_g=$'\e[1;32m' c_y=$'\e[1;33m' c_r=$'\e[1;31m' c_0=$'\e[0m'
+step() { echo; echo "${c_b}==> $*${c_0}"; }
+ok()   { echo "${c_g}  ✓${c_0} $*"; }
+warn() { echo "${c_y}  !${c_0} $*"; }
+die()  { echo "${c_r}  ✗ $*${c_0}" >&2; exit 1; }
+
+usage() {
+  cat <<EOF
+Usage: ./install.sh [step...]      (no steps = all of them)
+
+  packages   desktop packages: i3, polybar, picom, rofi, dunst, kitty...
+  fonts      JetBrainsMono Nerd Font (user font, no root)
+  dotfiles   configs to ~/.config (backs up the old ones), helper commands to
+             ~/.local/bin, keyboard layout, shell aliases
+  pentest    pentest packages (Burp, Caido, nmap, netexec, ...), ~/pentest,
+             a "pentest" Firefox profile that goes through Burp/Caido
+  tools      ~/tools: binaries to send to targets (linpeas, winpeas, pspy,
+             ligolo-ng, chisel) + Go tools (katana, gau)
+  obsidian   Obsidian + the vault at \$NOTES_DIR ($NOTES_DIR)
+  login      login screen (LightDM) background: assets/login.jpg
+  boot       boot splash (Plymouth) and GRUB background: assets/login.jpg
+EOF
+}
+
+[ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] && { usage; exit 0; }
+[ "$(id -u)" -eq 0 ] && die "Run it as your normal user; it calls sudo when it needs to."
+command -v apt-get >/dev/null || die "Only Debian-based distros (apt) are supported."
+
+if [ $# -eq 0 ]; then read -r -a STEPS <<<"$ALL_STEPS"; else STEPS=("$@"); fi
+for s in "${STEPS[@]}"; do
+  [[ " $ALL_STEPS " == *" $s "* ]] || { usage; die "unknown step: $s"; }
 done
-echo "Feito. Recarrega o i3 com Super+Shift+r."
+
+# ask for the sudo password once and keep it alive
+for s in "${STEPS[@]}"; do
+  if [[ $ROOT_STEPS == *" $s "* ]]; then
+    sudo -v || die "sudo is needed for: $s"
+    while sleep 50; do sudo -n true; kill -0 $$ 2>/dev/null || exit; done 2>/dev/null &
+    break
+  fi
+done
+
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+ARCH=$(dpkg --print-architecture)
+APT_UPDATED=
+
+# ------------------------------------------------------------------ helpers
+apt_update() { [ -n "$APT_UPDATED" ] || { sudo apt-get update -q; APT_UPDATED=1; }; }
+
+# Installs the packages listed in the given files that are available here
+apt_install_list() {
+  local p c avail=() missing=()
+  apt_update
+  for p in $(grep -hv '^\s*#' "$@" | tr ' ' '\n' | sed '/^$/d' | sort -u); do
+    dpkg -s "$p" >/dev/null 2>&1 && continue
+    c=$(apt-cache policy "$p" 2>/dev/null | awk '/Candidate:/{print $2}')
+    if [ -n "$c" ] && [ "$c" != "(none)" ]; then avail+=("$p"); else missing+=("$p"); fi
+  done
+  [ ${#missing[@]} -gt 0 ] && warn "not in your apt repos, skipped: ${missing[*]}"
+  if [ ${#avail[@]} -gt 0 ]; then
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${avail[@]}"
+  fi
+  ok "packages from $* installed"
+}
+
+# URL of the latest release asset of a GitHub repo whose name matches a regex
+gh_asset() {
+  curl -fsSL "https://api.github.com/repos/$1/releases/latest" | python3 -Ic '
+import json, re, sys
+for a in json.load(sys.stdin).get("assets", []):
+    if re.search(sys.argv[1], a["name"]):
+        print(a["browser_download_url"]); break' "$2"
+}
+
+fetch() { curl -fL --progress-bar -o "$2" "$1"; }
+
+# ini_set <file> <section> <key> <value>   (root-owned files)
+ini_set() {
+  local f=$1 sec=$2 k=$3 v=$4
+  sudo touch "$f"
+  if sudo grep -q "^$k=" "$f"; then
+    sudo sed -i "s|^$k=.*|$k=$v|" "$f"
+  elif sudo grep -q "^\[$sec\]" "$f"; then
+    sudo sed -i "/^\[$sec\]/a $k=$v" "$f"
+  else
+    printf '[%s]\n%s=%s\n' "$sec" "$k" "$v" | sudo tee -a "$f" >/dev/null
+  fi
+}
+
+backup_once() { [ -e "$1" ] && [ ! -e "$1.dotfiles.bak" ] && sudo cp -a "$1" "$1.dotfiles.bak" || true; }
+
+write_local_env() {
+  local layout=$KB_LAYOUT variant=$KB_VARIANT XKBLAYOUT= XKBVARIANT=
+  if [ -z "$layout" ]; then
+    # shellcheck disable=SC1091
+    [ -f /etc/default/keyboard ] && . /etc/default/keyboard
+    layout=${XKBLAYOUT:-us}; variant=${XKBVARIANT:-}
+    if [ "$layout" != us ]; then layout="$layout,us"; variant="$variant,altgr-intl"; fi
+  fi
+  mkdir -p ~/.config/dotfiles
+  cat >~/.config/dotfiles/local.env <<EOF
+# Generated by install.sh from dotfiles.conf: edit that and re-run ./install.sh dotfiles
+KB_LAYOUT="$layout"
+KB_VARIANT="$variant"
+KB_OPTIONS="grp:alt_shift_toggle"
+NOTES_DIR="$NOTES_DIR"
+PENTEST_DIR="$PENTEST_DIR"
+MONITOR_LEFT="$MONITOR_LEFT"
+MONITOR_RIGHT="$MONITOR_RIGHT"
+EOF
+  ok "keyboard: $layout (Alt+Shift switches) -> ~/.config/dotfiles/local.env"
+}
+
+# ------------------------------------------------------------------ steps
+step_packages() {
+  step "Desktop packages"
+  apt_install_list packages/base.txt
+}
+
+step_fonts() {
+  step "JetBrainsMono Nerd Font"
+  if fc-list | grep -qi "JetBrainsMono Nerd"; then ok "already installed"; return; fi
+  fetch https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip "$TMP/jbm.zip"
+  mkdir -p ~/.local/share/fonts/JetBrainsMonoNerd
+  unzip -oq "$TMP/jbm.zip" '*.ttf' -d ~/.local/share/fonts/JetBrainsMonoNerd
+  fc-cache -f >/dev/null
+  ok "installed to ~/.local/share/fonts/JetBrainsMonoNerd"
+}
+
+step_dotfiles() {
+  step "Configs"
+  local ts d name dest
+  ts=$(date +%Y%m%d-%H%M%S)
+  for d in .config/*/; do
+    name=$(basename "$d"); dest=~/.config/$name
+    if [ -e "$dest" ] && ! diff -rq "$d" "$dest" >/dev/null 2>&1; then
+      mv "$dest" "$dest.bak.$ts"; warn "backup: $dest.bak.$ts"
+    fi
+    mkdir -p "$dest"; cp -a "$d." "$dest/"
+    ok "~/.config/$name"
+  done
+
+  mkdir -p ~/.local/bin
+  install -m755 .local/bin/* ~/.local/bin/
+  ok "commands in ~/.local/bin: $(ls .local/bin | tr '\n' ' ')"
+
+  write_local_env
+  cp shell/shell.sh ~/.config/dotfiles/shell.sh
+  local line='[ -f ~/.config/dotfiles/shell.sh ] && . ~/.config/dotfiles/shell.sh'
+  for rc in ~/.bashrc ~/.zshrc; do
+    [ -f "$rc" ] || continue
+    grep -qF "$line" "$rc" || printf '\n# i3-config dotfiles\n%s\n' "$line" >>"$rc"
+    ok "aliases loaded from $rc"
+  done
+
+  if pgrep -x i3 >/dev/null; then i3-msg -q restart && ok "i3 restarted"; fi
+}
+
+step_pentest() {
+  step "Pentest packages"
+  apt_install_list packages/pentest.txt
+  mkdir -p "$PENTEST_DIR"; ok "box folders go in $PENTEST_DIR (use: newbox <name> <ip>)"
+
+  step "Firefox 'pentest' profile (proxy 127.0.0.1:8080 = Burp/Caido)"
+  local ff prof=~/.mozilla/firefox/pentest
+  ff=$(command -v firefox || command -v firefox-esr || true)
+  if [ -z "$ff" ]; then warn "Firefox not found, skipped"; return; fi
+  if ! grep -qx "Name=pentest" ~/.mozilla/firefox/profiles.ini 2>/dev/null; then
+    "$ff" --headless -CreateProfile "pentest $prof" >/dev/null 2>&1 || true
+  fi
+  if grep -qx "Name=pentest" ~/.mozilla/firefox/profiles.ini 2>/dev/null; then
+    mkdir -p "$prof"; cp pentest/firefox-user.js "$prof/user.js"
+    ok "profile ready: Super+Shift+b, or: firefox -P pentest --new-instance"
+    ok "after starting Burp/Caido once, run: pentest-ca   (trusts its CA in that profile)"
+  else
+    warn "could not create the profile; run: $ff -P   and make one called 'pentest'"
+  fi
+}
+
+step_tools() {
+  step "~/tools (things to upload to targets)"
+  local t=~/tools url
+  mkdir -p "$t"
+  get() {  # get <dest> <url>
+    if [ -e "$t/$1" ]; then ok "$1 (already there)"; return; fi
+    if [ -z "$2" ] || ! fetch "$2" "$t/$1"; then warn "could not download $1"; rm -f "$t/$1"; return; fi
+    chmod +x "$t/$1"; ok "$1"
+  }
+  get linpeas.sh   https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh
+  get winPEASx64.exe https://github.com/peass-ng/PEASS-ng/releases/latest/download/winPEASx64.exe
+  get pspy64       https://github.com/DominicBreuker/pspy/releases/latest/download/pspy64
+  get pspy32       https://github.com/DominicBreuker/pspy/releases/latest/download/pspy32
+
+  # ligolo-ng: proxy runs here, agent on the target
+  if [ ! -e "$t/ligolo/proxy" ]; then
+    mkdir -p "$t/ligolo"
+    for pair in "_proxy_.*_linux_amd64\\.tar\\.gz$" "_agent_.*_linux_amd64\\.tar\\.gz$" "_agent_.*_windows_amd64\\.zip$"; do
+      url=$(gh_asset nicocha30/ligolo-ng "$pair" || true)
+      [ -n "$url" ] || { warn "ligolo-ng asset not found: $pair"; continue; }
+      fetch "$url" "$TMP/l.pkg"
+      case "$url" in
+        *.zip) unzip -oq "$TMP/l.pkg" -d "$TMP/lig" ;;
+        *)     mkdir -p "$TMP/lig" && tar -xzf "$TMP/l.pkg" -C "$TMP/lig" ;;
+      esac
+    done
+    for b in proxy agent agent.exe; do
+      [ -f "$TMP/lig/$b" ] && install -m755 "$TMP/lig/$b" "$t/ligolo/$b"
+    done
+    ok "ligolo/ ($(ls "$t/ligolo" | tr '\n' ' '))"
+  else ok "ligolo/ (already there)"; fi
+
+  # chisel for the target side (the local one comes from apt)
+  if [ ! -e "$t/chisel" ]; then
+    url=$(gh_asset jpillora/chisel "_linux_amd64\\.gz$" || true)
+    [ -n "$url" ] && fetch "$url" "$TMP/c.gz" && gunzip -c "$TMP/c.gz" >"$t/chisel" && chmod +x "$t/chisel" && ok chisel
+  fi
+  if [ ! -e "$t/chisel.exe" ]; then
+    url=$(gh_asset jpillora/chisel "_windows_amd64\\.(gz|zip)$" || true)
+    if [ -n "$url" ]; then
+      fetch "$url" "$TMP/cw"
+      case "$url" in
+        *.zip) unzip -p "$TMP/cw" '*.exe' >"$t/chisel.exe" ;;
+        *)     gunzip -c "$TMP/cw" >"$t/chisel.exe" ;;
+      esac
+      ok chisel.exe
+    fi
+  fi
+
+  step "Go tools"
+  if command -v go >/dev/null; then
+    command -v katana >/dev/null || [ -x ~/go/bin/katana ] || go install github.com/projectdiscovery/katana/cmd/katana@latest 2>&1 | grep -v "^go: downloading" || true
+    command -v gau    >/dev/null || [ -x ~/go/bin/gau ]    || go install github.com/lc/gau/v2/cmd/gau@latest 2>&1 | grep -v "^go: downloading" || true
+    ok "katana, gau in ~/go/bin"
+  else
+    warn "go not installed (run the pentest step first)"
+  fi
+}
+
+step_obsidian() {
+  step "Obsidian"
+  if command -v obsidian >/dev/null; then
+    ok "already installed"
+  elif [ "$ARCH" = amd64 ]; then
+    local url; url=$(gh_asset obsidianmd/obsidian-releases "_amd64\\.deb$")
+    [ -n "$url" ] || die "could not find the Obsidian .deb"
+    fetch "$url" "$TMP/obsidian.deb"
+    sudo apt-get install -y "$TMP/obsidian.deb"
+    ok "installed"
+  else
+    warn "no .deb for $ARCH: get the AppImage from https://obsidian.md/download"
+  fi
+
+  if [ ! -d "$NOTES_DIR" ]; then
+    if [ -n "$NOTES_REPO" ]; then git clone "$NOTES_REPO" "$NOTES_DIR"; else mkdir -p "$NOTES_DIR"; fi
+  fi
+  pgrep -x obsidian >/dev/null && warn "Obsidian is open: close it so it doesn't overwrite the vault list"
+  python3 -I - "$NOTES_DIR" <<'EOF'
+import json, os, secrets, sys, time
+cfg = os.path.expanduser("~/.config/obsidian/obsidian.json")
+os.makedirs(os.path.dirname(cfg), exist_ok=True)
+data = json.load(open(cfg)) if os.path.exists(cfg) else {}
+vaults = data.setdefault("vaults", {})
+path = os.path.abspath(sys.argv[1])
+for v in vaults.values():
+    v.pop("open", None)
+vid = next((k for k, v in vaults.items() if v.get("path") == path), None)
+if vid is None:
+    vid = secrets.token_hex(8)
+    vaults[vid] = {"path": path, "ts": int(time.time() * 1000)}
+vaults[vid]["open"] = True
+json.dump(data, open(cfg, "w"))
+EOF
+  ok "vault: $NOTES_DIR (Super+Shift+n opens Obsidian)"
+}
+
+step_login() {
+  step "Login screen background"
+  sudo install -Dm644 assets/login.jpg /usr/share/backgrounds/dotfiles-login.jpg
+  local f done=
+  for f in /etc/lightdm/slick-greeter.conf; do
+    [ -e /usr/share/xgreeters/slick-greeter.desktop ] || continue
+    backup_once "$f"
+    ini_set "$f" Greeter background /usr/share/backgrounds/dotfiles-login.jpg
+    ini_set "$f" Greeter draw-user-background false
+    ini_set "$f" Greeter draw-grid false
+    ok "slick-greeter: $f"; done=1
+  done
+  if [ -e /usr/share/xgreeters/lightdm-gtk-greeter.desktop ]; then
+    f=/etc/lightdm/lightdm-gtk-greeter.conf
+    backup_once "$f"
+    ini_set "$f" greeter background /usr/share/backgrounds/dotfiles-login.jpg
+    ok "lightdm-gtk-greeter: $f"; done=1
+  fi
+  [ -n "$done" ] || warn "no LightDM greeter found; the image is at /usr/share/backgrounds/dotfiles-login.jpg"
+}
+
+step_boot() {
+  step "Boot splash (Plymouth)"
+  if command -v plymouth-set-default-theme >/dev/null; then
+    local dir=/usr/share/plymouth/themes/dotfiles
+    magick assets/login.jpg -resize 1920x1080^ -gravity center -extent 1920x1080 "$TMP/background.png"
+    magick -size 1x1 xc:'#c0caf540' "$TMP/track.png"
+    magick -size 1x1 xc:'#7aa2f7' "$TMP/fill.png"
+    sudo install -d "$dir"
+    sudo install -m644 system/plymouth/dotfiles/dotfiles.plymouth system/plymouth/dotfiles/dotfiles.script \
+      "$TMP/background.png" "$TMP/track.png" "$TMP/fill.png" "$dir/"
+    echo "  rebuilding the initramfs (takes a minute)..."
+    sudo plymouth-set-default-theme -R dotfiles
+    ok "plymouth theme: dotfiles (the old one was: parrot6 / see plymouth-set-default-theme -l)"
+  else
+    warn "plymouth not installed, skipped"
+  fi
+
+  step "GRUB background"
+  if [ -d /etc/default/grub.d ] && command -v update-grub >/dev/null; then
+    sudo install -Dm644 assets/login.jpg /boot/grub/dotfiles-bg.jpg
+    printf 'GRUB_BACKGROUND="/boot/grub/dotfiles-bg.jpg"\n' | sudo tee /etc/default/grub.d/99-dotfiles.cfg >/dev/null
+    sudo update-grub
+    ok "GRUB background set (remove /etc/default/grub.d/99-dotfiles.cfg + update-grub to undo)"
+  else
+    warn "GRUB not found, skipped"
+  fi
+}
+
+for s in "${STEPS[@]}"; do "step_$s"; done
+
+echo
+echo "${c_g}Done.${c_0} Log out and pick the \"i3\" session if you aren't in i3 already."

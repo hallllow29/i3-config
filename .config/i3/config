@@ -38,7 +38,7 @@ smart_gaps on
 hide_edge_borders none
 
 # --- Autostart ---
-exec --no-startup-id setxkbmap -layout us -variant altgr-intl
+exec_always --no-startup-id ~/.config/i3/scripts/keyboard.sh
 exec_always --no-startup-id ~/.config/i3/scripts/monitors.sh
 exec_always --no-startup-id ~/.config/polybar/launch.sh
 exec_always --no-startup-id sh -c "pkill -x picom; sleep 0.3; picom --config ~/.config/picom/picom.conf -b"
@@ -68,6 +68,12 @@ bindsym $mod+Shift+s exec --no-startup-id flameshot gui
 bindsym $mod+l exec --no-startup-id ~/.config/rofi/powermenu.sh
 bindsym $mod+Shift+x exec --no-startup-id i3lock -c 1a1b26
 bindsym $mod+n exec --no-startup-id caja --no-desktop ~
+
+# --- Pentest ---
+bindsym $mod+b       exec --no-startup-id burpsuite
+bindsym $mod+Shift+b exec --no-startup-id firefox -P pentest --new-instance
+bindsym $mod+c       exec --no-startup-id caido
+bindsym $mod+Shift+n exec --no-startup-id obsidian
 
 # --- Foco (vim j k l ; + setas) ---
 bindsym $mod+j focus left
@@ -144,6 +150,8 @@ bindsym $mod+Shift+0 move container to workspace number $ws10
 # --- Assigns (pentest) ---
 assign [class="(?i)firefox"]   $ws2
 assign [class="(?i)burp"]      $ws3
+assign [class="(?i)caido"]     $ws3
+assign [class="(?i)obsidian"]  $ws5
 assign [class="(?i)wireshark"] $ws4
 for_window [class="(?i)pavucontrol|(?i)nm-connection-editor|(?i)flameshot"] floating enable
 for_window [window_role="pop-up|dialog|task_dialog"] floating enable

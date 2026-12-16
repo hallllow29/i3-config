@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# newbox <name> [ip]  -> ~/pentest/<name>/{scans,loot,exploits,www} + note in the Obsidian vault
+set -e
+[ -n "$1" ] || { echo "usage: newbox <name> [ip]"; exit 1; }
+[ -f ~/.config/dotfiles/local.env ] && . ~/.config/dotfiles/local.env
+name=$1; ip=$2
+dir="${PENTEST_DIR:-$HOME/pentest}/$name"
+mkdir -p "$dir"/{scans,loot,exploits,www}
+[ -n "$ip" ] && target "$ip" >/dev/null
+
+if [ -n "$NOTES_DIR" ] && [ -d "$NOTES_DIR" ]; then
+  note="$NOTES_DIR/${BOX_NOTES_SUBDIR:-HTB-CTFs}/$name.md"
+  mkdir -p "$(dirname "$note")"
+  [ -e "$note" ] || cat >"$note" <<NOTE
+---
+box: $name
+ip: ${ip:-}
+date: $(date +%F)
+status: in-progress
+tags: [box]
+---
+# $name
+
+## Recon
+\`\`\`
+nmap -sC -sV -p- -oA scans/full ${ip:-\$T}
+\`\`\`
+
+## Foothold
+
+## Privesc
+
+## Loot / creds
+
+## Lessons learned
+NOTE
+  echo "note: $note"
+fi
+echo "dir:  $dir"

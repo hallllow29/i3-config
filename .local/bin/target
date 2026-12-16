@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# target <ip|host>   set the current target (shown in polybar, exported as $T in new shells)
+# target            print it      |  target -c   clear it
+F="${XDG_CACHE_HOME:-$HOME/.cache}/pentest-target"
+mkdir -p "$(dirname "$F")"
+case "$1" in
+  "")  cat "$F" 2>/dev/null ;;
+  -c|--clear) rm -f "$F" ;;
+  *)   printf '%s\n' "$1" >"$F"; echo "target -> $1" ;;
+esac

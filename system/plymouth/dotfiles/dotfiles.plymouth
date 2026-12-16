@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=dotfiles
+Description=Wallpaper boot splash from the i3 dotfiles repo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/dotfiles
+ScriptFile=/usr/share/plymouth/themes/dotfiles/dotfiles.script
