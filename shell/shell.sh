@@ -51,16 +51,18 @@ if command -v fzf >/dev/null; then
 fi
 
 # ------------------------------------------------------------------ prompt
-#   ~/pentest/box   main*    10.10.14.7   10.10.11.5
+#   hallllow ~/pentest/box   main*    10.10.14.7   10.10.11.5
 #   ❯
-# user@host only over SSH or as root; the ❯ turns red (with the code) after an error.
+# your username first (@host added over SSH, red as root); the ❯ turns red (with the code) after an error.
 __prompt() {
   local code=$? c0='\[\e[0m\]' dim='\[\e[38;2;91;101;115m\]' fg='\[\e[38;2;197;204;214m\]'
   local acc='\[\e[38;2;224;130;61m\]' blue='\[\e[38;2;138;164;200m\]' red='\[\e[38;2;208;96;94m\]'
   local bold='\[\e[1m\]' line='' b tgt vpn
 
   history -a
-  [ -n "$SSH_CONNECTION" ] || [ "$EUID" -eq 0 ] && line+="${red}\u${dim}@${fg}\h "
+  if [ "$EUID" -eq 0 ]; then line+="${red}${bold}\u${c0}${dim}@\h${c0} "      # root: red
+  elif [ -n "$SSH_CONNECTION" ]; then line+="${acc}${bold}\u${c0}${dim}@\h${c0} "  # ssh: show host
+  else line+="${acc}${bold}\u${c0} "; fi
 
   line+="${bold}${blue}\w${c0}"
 
