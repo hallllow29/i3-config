@@ -46,6 +46,7 @@ run `./install.sh login boot`.
 | `Super+Shift+n`             | Obsidian                                       |
 | `Super+n`                   | file manager                                   |
 | `Super+l`                   | power menu                                     |
+| `Super+Shift+x`             | lock (wallpaper: `.config/i3/lockscreen.jpg`)  |
 | `Alt+Shift`                 | switch keyboard layout (e.g. pt ⇄ us)          |
 | `Print` / `Super+Shift+s`   | screenshot (flameshot)                         |
 | `Super+Shift+r`             | restart i3 (reloads the bar too)               |

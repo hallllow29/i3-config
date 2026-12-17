@@ -10,8 +10,8 @@ choice=$(printf '%s\n' "$lock" "$suspend" "$logout" "$reboot" "$shutdown" |
   rofi -dmenu -i -p "Power" -theme-str 'window {width: 320px;} listview {lines: 5;} inputbar {children: [prompt];}')
 
 case "$choice" in
-  "$lock")     i3lock -c 1a1b26 ;;
-  "$suspend")  i3lock -c 1a1b26 && systemctl suspend ;;
+  "$lock")     ~/.config/i3/scripts/lock.sh ;;
+  "$suspend")  ~/.config/i3/scripts/lock.sh && systemctl suspend ;;
   "$logout")   i3-msg exit ;;
   "$reboot")   systemctl reboot ;;
   "$shutdown") systemctl poweroff ;;

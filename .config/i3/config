@@ -42,7 +42,7 @@ exec_always --no-startup-id sh -c "pkill -x picom; sleep 0.3; picom --config ~/.
 exec_always --no-startup-id feh --bg-fill ~/.config/i3/wallpaper.png
 exec --no-startup-id nm-applet
 exec --no-startup-id dunst
-exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -n -c 0b0e13
+exec --no-startup-id xss-lock --transfer-sleep-lock -- ~/.config/i3/scripts/lock.sh -n
 
 # --- Média / brilho / screenshots ---
 bindsym XF86AudioRaiseVolume  exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
@@ -63,7 +63,7 @@ bindsym $mod+Shift+d exec --no-startup-id rofi -show run
 bindsym $mod+Ctrl+s  exec --no-startup-id rofi -show ssh
 bindsym $mod+Shift+s exec --no-startup-id flameshot gui
 bindsym $mod+l exec --no-startup-id ~/.config/rofi/powermenu.sh
-bindsym $mod+Shift+x exec --no-startup-id i3lock -c 0b0e13
+bindsym $mod+Shift+x exec --no-startup-id ~/.config/i3/scripts/lock.sh
 bindsym $mod+n exec --no-startup-id caja --no-desktop ~
 
 # --- Pentest ---
