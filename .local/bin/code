@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# `code` -> Microsoft VS Code if installed, otherwise VSCodium.
+self=$(readlink -f "$0")
+IFS=: read -r -a dirs <<<"$PATH"
+for d in "${dirs[@]}"; do
+  c="$d/code"
+  [ -x "$c" ] && [ "$(readlink -f "$c")" != "$self" ] && exec "$c" "$@"
+done
+command -v codium >/dev/null && exec codium "$@"
+echo "code: neither VS Code nor VSCodium is installed (sudo apt install codium)" >&2
+exit 1
